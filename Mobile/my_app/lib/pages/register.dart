@@ -40,7 +40,7 @@ class _RegisterPageState extends State<RegisterPage> {
     setState(() => isLoading = true);
     var registrationSucceeded = false;
     try {
-      final response = await ApiService.post('/auth/register', {
+      final response = await ApiService.post('/api/auth/register', {
         'username': usernameController.text.trim(),
         'email': emailController.text.trim(),
         'password': passwordController.text,

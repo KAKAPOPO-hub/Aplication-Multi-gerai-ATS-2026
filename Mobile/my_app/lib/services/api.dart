@@ -33,7 +33,7 @@ class ApiService {
     required String email,
     required String password,
   }) async {
-    final response = await post('/auth/login', {
+    final response = await post('/api/auth/login', {
       'email': email,
       'password': password,
     });
@@ -87,7 +87,7 @@ class ApiService {
     final path = endpoint.startsWith('/')
         ? endpoint.substring(1)
         : endpoint;
-    return Uri.parse('$_baseUrl/$path');
+    return Uri.parse(_baseUrl).resolve(path);
   }
 
   static Future<dynamic> get(String endpoint) async {
