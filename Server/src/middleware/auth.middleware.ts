@@ -25,11 +25,3 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
         return res.status(401).json({ message: "Token tidak valid" });
     }
 };
-
-export const requireAdmin = (req: AuthRequest, res: Response, next: NextFunction) => {
-    if (req.user?.role !== "admin") {
-        return res.status(403).json({ message: "Akses ditolak: khusus admin" });
-    }
-
-    next();
-};
