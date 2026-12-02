@@ -1,17 +1,9 @@
-import express from "express";
-import authRoutes from "./routes/auth/auth.routes";
-import adminRoutes from "./routes/admin.routes";
+import app from "./app";
+import { getJwtSecret } from "./config/env";
 
-const app = express();
 const PORT = 5000;
 
-app.use(express.json());
-app.use("/api/auth", authRoutes);
-app.use("/api/admin", adminRoutes);
-
-app.get("/", (req, res) => {
-  res.send("hello Express + Typescript");
-});
+getJwtSecret();
 
 app.listen(PORT, () => {
   console.log(`server running on http://localhost:${PORT}`);

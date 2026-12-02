@@ -1,22 +1,20 @@
-
 import { Request, Response } from "express";
+import { and, eq } from "drizzle-orm";
 import { db } from "../config/db";
 import { propertiesTable } from "../config/schema";
 import { AuthRequest } from "../middleware/auth.middleware";
-import { and, eq } from "drizzle-orm";
+import { sendControllerError } from "../utils/http-error";
 
 export class PropertiesController {
-
-  
   static async createProperty(req: AuthRequest, res: Response) {
-    try {
-      if (!req.user) {
-        return res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-      }
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
 
+    try {
       const {
         name,
         description,
@@ -45,28 +43,20 @@ export class PropertiesController {
         success: true,
         data: property,
       });
-
     } catch (error) {
-      console.error(error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Internal server error",
-      });
+      return sendControllerError(res, error, "Create property error");
     }
   }
 
-
- 
   static async getMyProperties(req: AuthRequest, res: Response) {
-    try {
-      if (!req.user) {
-        return res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-      }
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
 
+    try {
       const properties = await db
         .select()
         .from(propertiesTable)
@@ -76,30 +66,14 @@ export class PropertiesController {
         success: true,
         data: properties,
       });
-
     } catch (error) {
-      console.error(error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Internal server error",
-      });
+      return sendControllerError(res, error, "Get owner properties error");
     }
   }
 
-
-  // GET PROPERTY BY ID (PUBLIC)
   static async getPropertyById(req: Request, res: Response) {
     try {
       const id = Number(req.params.id);
-
-      if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid property ID",
-        });
-      }
-
       const [property] = await db
         .select()
         .from(propertiesTable)
@@ -121,57 +95,26 @@ export class PropertiesController {
         success: true,
         data: property,
       });
-
     } catch (error) {
-      console.error(error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Internal server error",
-      });
+      return sendControllerError(res, error, "Get property error");
     }
   }
 
-
-  // UPDATE PROPERTY
   static async updatePropertyById(req: AuthRequest, res: Response) {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
     try {
-      if (!req.user) {
-        return res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-      }
-
       const id = Number(req.params.id);
-
-      if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid property ID",
-        });
-      }
-
-      const {
-        name,
-        description,
-        address,
-        city,
-        priceFrom,
-        imageUrl,
-        categoryId,
-      } = req.body;
-
       const [property] = await db
         .update(propertiesTable)
         .set({
-          name,
-          description,
-          address,
-          city,
-          priceFrom,
-          imageUrl,
-          categoryId,
+          ...req.body,
+          updatedAt: new Date(),
         })
         .where(
           and(
@@ -192,39 +135,27 @@ export class PropertiesController {
         success: true,
         data: property,
       });
-
     } catch (error) {
-      console.error(error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Internal server error",
-      });
+      return sendControllerError(res, error, "Update property error");
     }
   }
 
-
-  // DELETE PROPERTY
   static async deletePropertyById(req: AuthRequest, res: Response) {
+    if (!req.user) {
+      return res.status(401).json({
+        success: false,
+        message: "Unauthorized",
+      });
+    }
+
     try {
-      if (!req.user) {
-        return res.status(401).json({
-          success: false,
-          message: "Unauthorized",
-        });
-      }
-
       const id = Number(req.params.id);
-
-      if (!Number.isInteger(id) || id <= 0) {
-        return res.status(400).json({
-          success: false,
-          message: "Invalid property ID",
-        });
-      }
-
       const [property] = await db
-        .delete(propertiesTable)
+        .update(propertiesTable)
+        .set({
+          status: "inactive",
+          updatedAt: new Date(),
+        })
         .where(
           and(
             eq(propertiesTable.id, id),
@@ -242,18 +173,11 @@ export class PropertiesController {
 
       return res.status(200).json({
         success: true,
-        message: "Property deleted successfully",
+        message: "Property archived successfully",
         data: property,
       });
-
     } catch (error) {
-      console.error(error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Internal server error",
-      });
+      return sendControllerError(res, error, "Archive property error");
     }
   }
-
 }

@@ -1,27 +1,63 @@
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
+import { z } from "zod";
+import { getJwtSecret } from "../config/env";
+
+const authTokenPayloadSchema = z.object({
+  id: z.number().int().positive(),
+  username: z.string(),
+  email: z.email(),
+  role: z.enum(["user", "owner", "admin"]),
+});
+
+export type AuthTokenPayload = z.infer<typeof authTokenPayloadSchema>;
 
 export interface AuthRequest extends Request {
-    user?: {
-        id: number;
-        username: string;
-        email: string;
-        role: string;
-    };
+  user?: AuthTokenPayload;
 }
 
-export const authenticate = (req: AuthRequest, res: Response, next: NextFunction) => {
-    const authHeader = req.headers.authorization;
-    if (!authHeader?.startsWith("Bearer ")) {
-        return res.status(401).json({ message: "Sesi habis, silakan login kembali" });
+export const authenticate = (
+  req: AuthRequest,
+  res: Response,
+  next: NextFunction,
+) => {
+  const authHeader = req.headers.authorization;
+  const tokenMatch = authHeader?.match(/^Bearer\s+(\S+)$/i);
+
+  if (!tokenMatch) {
+    return res.status(401).json({
+      success: false,
+      message: "Authentication required",
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(tokenMatch[1], getJwtSecret(), {
+      algorithms: ["HS256"],
+    });
+    const payload = authTokenPayloadSchema.safeParse(decoded);
+
+    if (!payload.success) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid token",
+      });
     }
 
-    const token = authHeader.split(" ")[1];
-    try {
-        const decoded = jwt.verify(token, process.env.JWT_SECRET || "helloworld") as any;
-        req.user = decoded;
-        next();
-    } catch (error) {
-        return res.status(401).json({ message: "Token tidak valid" });
+    req.user = payload.data;
+    next();
+  } catch (error) {
+    if (error instanceof jwt.JsonWebTokenError) {
+      return res.status(401).json({
+        success: false,
+        message: "Invalid or expired token",
+      });
     }
+
+    console.error("Authentication configuration error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
 };
